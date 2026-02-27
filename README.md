@@ -19,7 +19,7 @@ It uses CoinGecko's public simple price API to fetch both assets in one request:
 
 1. Open `/Users/x1m/Development/CQuoteBar/CQuoteBar.xcodeproj` in Xcode.
 2. Build and run the `CQuoteBar` target.
-3. The app appears in the macOS menu bar with compact BTC and ETH prices.
+3. The app appears in the macOS menu bar with full whole-number BTC and ETH prices.
 
 ## Running tests
 
@@ -30,3 +30,7 @@ Run the unit tests from Xcode, or from Terminal:
 ## Login item note
 
 The login-item toggle uses Apple's modern ServiceManagement API. In practice, macOS handles this most reliably when the app is code signed and installed as a normal app bundle (typically in `/Applications`). Running directly from Xcode is fine for development, but login-item registration may prompt for approval or may not persist the same way as an installed build.
+
+## Next version
+
+The current build uses configurable polling against CoinGecko's REST API. A continuous WebSocket price feed is planned for a later version, likely using a free exchange feed such as Coinbase Advanced Trade or Kraken instead of CoinGecko.

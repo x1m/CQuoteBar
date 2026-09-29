@@ -4,9 +4,13 @@ Minimal macOS menu bar utility that shows full whole-number Bitcoin and Ethereum
 
 `₿ 98412  Ξ 2732`
 
-It uses CoinGecko's public simple price API to fetch both assets in one request:
+It uses Kraken's public ticker API to fetch both assets in one request, without an API key:
 
-`https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd`
+`https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD`
+
+Quotes are the latest trade prices on Kraken's BTC/USD and ETH/USD markets, not a multi-exchange average. The app reads the first value of each ticker's `c` array and rejects missing or invalid prices and API errors. The update time is when the response was received.
+
+CoinGecko was replaced after its endpoint began returning HTTP 403 from this network.
 
 ## Project shape
 
@@ -16,6 +20,10 @@ It uses CoinGecko's public simple price API to fetch both assets in one request:
 - Polls prices on a configurable interval (`15s`, `30s`, `1m`, or `5m`)
 
 ## Running it
+
+For the built app, quit any running copy, copy `CQuoteBar.app` from the project root into `/Applications`, and open it. Enable `Launch at Login` from its menu if desired.
+
+To run from source:
 
 1. Open `/Users/x1m/Development/CQuoteBar/CQuoteBar.xcodeproj` in Xcode.
 2. Build and run the `CQuoteBar` target.
@@ -33,4 +41,4 @@ The login-item toggle uses Apple's modern ServiceManagement API. In practice, ma
 
 ## Next version
 
-The current build uses configurable polling against CoinGecko's REST API. A continuous WebSocket price feed is planned for a later version, likely using a free exchange feed such as Coinbase Advanced Trade or Kraken instead of CoinGecko.
+The current build uses configurable polling against Kraken's REST API. A continuous WebSocket price feed is planned for a later version, likely using Coinbase Advanced Trade or Kraken.

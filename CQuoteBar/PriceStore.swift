@@ -8,7 +8,7 @@ struct QuoteSnapshot: Equatable {
 
 final class PriceStore {
     private let session: URLSession
-    private let endpoint = URL(string: "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd")!
+    private let endpoint = URL(string: "https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD")!
 
     init(session: URLSession = .shared) {
         self.session = session
@@ -50,10 +50,13 @@ final class PriceStore {
     }
 
     static func snapshot(from data: Data, at updatedAt: Date = Date()) throws -> QuoteSnapshot {
-        let payload = try JSONDecoder().decode(CoinGeckoResponse.self, from: data)
+        let payload = try JSONDecoder().decode(KrakenResponse.self, from: data)
+        guard payload.error.isEmpty else {
+            throw PriceError.serviceError(payload.error.joined(separator: "; "))
+        }
         return QuoteSnapshot(
-            bitcoinUSD: payload.bitcoin.usd,
-            ethereumUSD: payload.ethereum.usd,
+            bitcoinUSD: try payload.price(for: "XXBTZUSD"),
+            ethereumUSD: try payload.price(for: "XETHZUSD"),
             updatedAt: updatedAt
         )
     }
@@ -63,6 +66,8 @@ private enum PriceError: LocalizedError {
     case invalidResponse
     case unsuccessfulStatus(Int)
     case emptyBody
+    case serviceError(String)
+    case invalidPrice(String)
 
     var errorDescription: String? {
         switch self {
@@ -72,15 +77,27 @@ private enum PriceError: LocalizedError {
             return "Price service returned status \(code)."
         case .emptyBody:
             return "Price service returned an empty response."
+        case let .serviceError(message):
+            return "Kraken: \(message)"
+        case let .invalidPrice(pair):
+            return "Kraken returned a missing or invalid price for \(pair)."
         }
     }
 }
 
-private struct CoinGeckoResponse: Decodable {
-    let bitcoin: AssetValue
-    let ethereum: AssetValue
+private struct KrakenResponse: Decodable {
+    let error: [String]
+    let result: [String: Ticker]?
 
-    struct AssetValue: Decodable {
-        let usd: Double
+    func price(for pair: String) throws -> Double {
+        guard let value = result?[pair]?.c.first,
+              let price = Double(value), price.isFinite, price > 0 else {
+            throw PriceError.invalidPrice(pair)
+        }
+        return price
+    }
+
+    struct Ticker: Decodable {
+        let c: [String]
     }
 }
